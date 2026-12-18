@@ -45,7 +45,7 @@ To update, run `claude plugin marketplace update better-prompt`, then `claude pl
 
 ## How it works
 
-One hooks module ([`hooks/register.tsx`](hooks/register.tsx)): it reads the draft with `$.prompt.read()`, sends it to Haiku with `$.model.complete()` and puts the answer in the box with `$.prompt.fill()`. Haiku sees your draft alone, not the conversation, and is told to keep every fact, path, number and doubt, to keep your language, to name what you describe with its technical term, and to add nothing you did not ask.
+One hooks module ([`hooks/register.tsx`](hooks/register.tsx)): it reads the draft with `$.prompt.read()`, sends it to Haiku with `$.model.complete()` and puts the answer in the box with `$.prompt.fill()`. Haiku sees your draft alone, not the conversation, and is told to keep every fact, path, number and doubt, to keep a question a question, to copy pasted code and logs as they are, to keep your language and never translate it, to name what you describe with its technical term, and to add nothing you did not ask.
 
 ## Development
 
@@ -53,6 +53,8 @@ One hooks module ([`hooks/register.tsx`](hooks/register.tsx)): it reads the draf
 claude plugin validate .
 claude plugin test .     # runs hooks/register.test.tsx against the engine
 ```
+
+The tests mock Haiku. To see what a change to the rules does to real rewrites, run the drafts in [`evals/`](evals/README.md) through Haiku: `node evals/run.mjs --variants base,v0.1.2`.
 
 ### Releasing
 
