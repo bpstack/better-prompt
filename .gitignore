@@ -6,3 +6,6 @@ node_modules/
 
 # Working notes for the current session, not part of the repo
 docs/SESSION.md
+
+# Eval outputs: regenerate with node evals/run.mjs
+evals/runs/
