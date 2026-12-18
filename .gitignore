@@ -4,8 +4,8 @@ node_modules/
 *.log
 .DS_Store
 
-# Working notes for the current session, not part of the repo
-docs/SESSION.md
+# Local working notes, never in the repo
+docs/
 
 # Eval outputs: regenerate with node evals/run.mjs
 evals/runs/
