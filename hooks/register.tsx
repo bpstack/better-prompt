@@ -14,8 +14,9 @@ const IDLE: View = { kind: 'idle' }
 // The draft is data: Haiku rewrites it, never answers it.
 const RULES = `You rewrite a person's draft prompt for an AI coding agent, so the agent understands it exactly.
 
-- Keep the intent, every fact, file path, name, number and code fragment. A doubt stays a doubt ("I think", "maybe").
-- Keep the draft's language: a draft in Spanish stays in Spanish.
+- Keep the intent, every fact, file path, name, number and code fragment. A doubt stays a doubt ("I think", "maybe"), and a question stays a question, also inside a list: "can we…?" is not an order.
+- Copy pasted code, commands, error messages and logs exactly as written.
+- Write in the draft's language and never translate it: a draft in Spanish stays in Spanish, one in English stays in English.
 - As short as the meaning allows: fix grammar, cut filler and repetition, prefer short sentences.
 - Add no requirement, assumption, inference, implementation detail or step the draft does not state. Where it is ambiguous, keep it ambiguous.
 - Replace everyday wording with the standard technical term for it: "the box that pops up asking if I'm sure" becomes "the confirmation dialog", "it remembers what I typed when I come back" becomes "it persists the form input". Keep the draft's words where a term would add a fact, such as a file, function, library or cause.
