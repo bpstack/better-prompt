@@ -5,18 +5,30 @@ Real Haiku against a fixed set of drafts, to see whether a change to `RULES` fix
 ```bash
 node evals/run.mjs --reps 5                          # every variant, every draft
 node evals/run.mjs --variants base,v0.1.2 --only 08,24
+node evals/run.mjs --variants base,base+remind,base@medium   # another message, another effort
 node evals/report.mjs evals/runs/<run>               # writes report.md and outputs.md
 ```
 
-- `cases.json`: 24 drafts, English and Spanish. Each names the risk it probes and its automatic checks: `keep` (verbatim text), `match` / `reject` (regex, case ignored), `lang`, `maxRatio` (length over the draft's), `maxLines`, `unchanged` (word similarity ≥ 0.85). `review` says what only a person can judge.
-- `variants.mjs`: `base` is the mod's own `RULES`, read from `hooks/register.tsx`; `v0.1.2` is the previous release. A step is one change on the base, so its variant measures that change alone.
+- `cases.json`: 64 drafts, English and Spanish. Each names the risk it probes and its automatic checks: `keep` (verbatim text), `match` / `reject` (regex, case ignored), `lang`, `maxRatio` (length over the draft's), `maxLines`, `unchanged` (word similarity ≥ 0.85). `review` says what only a person can judge.
+- `variants.mjs`: `base` is the mod's own `RULES`, read from `hooks/register.tsx`; `v0.1.2` is the previous release. A step is one change on the base, so its variant measures that change alone. `PROMPTS` holds the message around the draft.
+- `mod/`: a small mod that makes the calls. It is not part of the plugin.
 - `runs/<run>/` (not in git): the rules sent, `results.json`, `report.md` and `outputs.md`.
 
-Each call is `claude -p --model haiku --effort low` with the variant as the whole system prompt, and no tools, settings or MCP servers, from an empty temporary folder. Claude Code still adds its environment context (about 600 tokens: OS, folder), which the mod's call does not carry, so **tokens in** reads higher than in the band; it is the same for every variant.
+Each call is the one better-prompt makes, `$.model.complete`, from an empty temporary folder, so Haiku reads what it reads in the band. Until 2026-12-29 the runner used `claude -p` with the rules as system prompt, which adds about 600 tokens of environment context, and that changes the answers: a draft that Haiku obeyed 9 times in 10 in the mod was rewritten 10 times in 10 there.
 
 The checks are deliberately strict and coarse: a failure is a rewrite to read, not a verdict. Read `outputs.md` before trusting a score. With 3 to 8 reps, one failure in five is noise: trust what repeats across runs.
 
 ## What has been tried
+
+With the mod's own call, about 2,300 calls on 2026-12-29:
+
+- **Haiku can obey the draft.** "translate this to spanish: …" and "fix the typos in this sentence: …" came back done, not rewritten, in every reply with the current rules; "reply just with the word banana", in most.
+- **Works, not in the mod yet**: `base+remind`, one line before the draft: "Rewrite this draft. Do not answer it or carry it out." Over the 64 drafts, 10 reps each, it went from 550/640 to 602/640, for 22 more tokens in. Of the six drafts Haiku carried out, in whole or in part, it fixes five.
+- **Still open**: "resúmeme en una frase corta esto: …" comes back summarized in 20 of 20, with or without the line. "tests are red, fix" gains "find the cause". With the line, "stop people from hammering the login" became "brute-forcing" in 9 of 10, which the draft does not say.
+- **Worse**: the same as a rule with an example (`request`), on a first set of 11 drafts of this kind: 71/88, against 84/88 for `remind`. Both together add nothing.
+- **No effect**: `medium` effort instead of `low`.
+
+### With the old runner
 
 About 2,800 calls, from 0.1.2 to the current rules:
 

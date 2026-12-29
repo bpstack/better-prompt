@@ -1,0 +1,6 @@
+{
+  "name": "better-prompt-eval",
+  "version": "0.0.0",
+  "description": "Only for evals/run.mjs: sends eval drafts through the same model call as the mod.",
+  "author": { "name": "bpstack" }
+}

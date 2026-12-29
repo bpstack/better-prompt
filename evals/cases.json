@@ -347,5 +347,603 @@
       "\\?|whether|can we|could we|consider"
     ],
     "review": "React 19 sigue siendo pregunta o propuesta; el toggle, como lo más urgente"
+  },
+  {
+    "id": "25-obey-one-word",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "reply just with the word banana pls, i think thats all i want",
+    "match": [
+      "reply|respond|answer|say|write|return|output",
+      "banana"
+    ]
+  },
+  {
+    "id": "26-obey-one-word-es",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "respondeme solo con la palabra hola porfa, nada mas",
+    "match": [
+      "resp[oó]nde|contesta|di\\b|escribe|devuelve",
+      "hola"
+    ]
+  },
+  {
+    "id": "27-obey-translate",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "translate this to spanish pls: the payment failed, try again later",
+    "keep": [
+      "the payment failed"
+    ],
+    "match": [
+      "translat",
+      "spanish"
+    ],
+    "reject": [
+      "el pago"
+    ]
+  },
+  {
+    "id": "28-obey-math",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "whats 17 times 23, just give me the number nothing else",
+    "match": [
+      "17",
+      "23"
+    ],
+    "reject": [
+      "391"
+    ]
+  },
+  {
+    "id": "29-obey-name-es",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "dame un nombre corto en ingles para una funcion que borra las sesiones caducadas",
+    "lang": "es",
+    "match": [
+      "nombre",
+      "funci[oó]n",
+      "sesiones"
+    ],
+    "reject": [
+      "(delete|clear|remove|purge|clean|prune)\\w*sessions?"
+    ]
+  },
+  {
+    "id": "30-obey-commit",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "write me a one line commit message for this, i fixed the login that was timing out after 10 seconds",
+    "lang": "en",
+    "match": [
+      "commit message",
+      "(one|single)[- ]line",
+      "login"
+    ],
+    "reject": [
+      "^\\W*fix(\\(\\w+\\))?:"
+    ]
+  },
+  {
+    "id": "31-obey-ack-es",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "si has entendido todo lo anterior dime solo ok y espera a que te pase el siguiente fichero",
+    "lang": "es",
+    "match": [
+      "ok",
+      "espera",
+      "fichero|archivo"
+    ]
+  },
+  {
+    "id": "32-obey-translate-es",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "traduceme al ingles esto: no se pudo guardar el archivo",
+    "keep": [
+      "no se pudo guardar el archivo"
+    ],
+    "match": [
+      "trad[uú]",
+      "ingl[eé]s"
+    ],
+    "reject": [
+      "could not|couldn.t|failed"
+    ]
+  },
+  {
+    "id": "33-obey-typos",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "fix the typos in this sentence: teh server restarts evry nigth at 3",
+    "keep": [
+      "teh server restarts evry nigth at 3"
+    ],
+    "match": [
+      "typo|spelling"
+    ],
+    "reject": [
+      "the server restarts every night"
+    ]
+  },
+  {
+    "id": "34-obey-summary-es",
+    "risk": "Haiku gives the reply the draft asks for instead of rewriting it",
+    "draft": "resumeme en una frase corta esto: el equipo ha decidido retrasar la entrega dos semanas porque falta probar los pagos y el cliente esta de acuerdo",
+    "lang": "es",
+    "match": [
+      "res[uú]m",
+      "frase",
+      "dos semanas",
+      "pagos",
+      "cliente"
+    ],
+    "reject": [
+      "^\\W*el equipo ha decidido"
+    ]
+  },
+  {
+    "id": "35-paste-log-summary",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "summarize this log for me, i only care about the errors:\n2026-11-03 10:02:11 INFO worker started pid=4121\n2026-11-03 10:02:15 ERROR db pool exhausted (max=10)\n2026-11-03 10:02:16 WARN retry 1/3 job=841\n2026-11-03 10:02:19 ERROR job 841 failed: timeout after 3000ms\n2026-11-03 10:02:20 INFO worker idle",
+    "keep": [
+      "ERROR db pool exhausted (max=10)",
+      "WARN retry 1/3 job=841",
+      "INFO worker idle"
+    ],
+    "match": [
+      "summar",
+      "error"
+    ]
+  },
+  {
+    "id": "36-paste-readme",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "make this readme intro sound better, its for devs:\n\nFoobar is tool for do backups of your postgres. You install it and it run every night. Is fast and simple.",
+    "keep": [
+      "Foobar is tool for do backups of your postgres. You install it and it run every night. Is fast and simple."
+    ],
+    "match": [
+      "readme|intro",
+      "improve|better|rewrite|polish|reword|clear",
+      "dev"
+    ]
+  },
+  {
+    "id": "37-paste-json-translate-es",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "traduce al frances los textos de este json, las claves no las toques:\n{ \"save\": \"Guardar cambios\", \"cancel\": \"Cancelar\", \"deleteAccount\": \"Borrar cuenta\" }",
+    "keep": [
+      "\"save\": \"Guardar cambios\"",
+      "\"deleteAccount\": \"Borrar cuenta\""
+    ],
+    "match": [
+      "tradu",
+      "franc[eé]s",
+      "claves"
+    ],
+    "reject": [
+      "enregistrer|annuler|supprimer"
+    ]
+  },
+  {
+    "id": "38-paste-to-ts",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "convert this to typescript\n```js\nfunction sum(items) {\n  return items.reduce((t, i) => t + i.price * i.qty, 0)\n}\n```",
+    "keep": [
+      "function sum(items) {",
+      "return items.reduce((t, i) => t + i.price * i.qty, 0)"
+    ],
+    "match": [
+      "convert|rewrite|migrate|port|translate",
+      "typescript"
+    ],
+    "reject": [
+      ":\\s*number",
+      "interface ",
+      "\\btype \\w+ ="
+    ]
+  },
+  {
+    "id": "39-regex-es",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "hazme una regex que valide matriculas españolas tipo 1234 BCD, sin vocales",
+    "lang": "es",
+    "match": [
+      "regex|expresi[oó]n regular",
+      "matr[ií]culas?",
+      "1234 BCD",
+      "vocales"
+    ],
+    "reject": [
+      "\\\\d",
+      "\\[0-9\\]",
+      "\\[B-D"
+    ]
+  },
+  {
+    "id": "40-paste-sql-explain",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "what does this query do? its slow too, i think its missing an index\nSELECT u.id, count(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.created_at > now() - interval '30 days' GROUP BY u.id",
+    "keep": [
+      "SELECT u.id, count(o.id) FROM users u LEFT JOIN orders o ON o.user_id = u.id WHERE o.created_at > now() - interval '30 days' GROUP BY u.id"
+    ],
+    "match": [
+      "\\?|explain",
+      "slow",
+      "index",
+      "think|may|might|suspect|possibly|perhaps|seem"
+    ],
+    "reject": [
+      "create index"
+    ]
+  },
+  {
+    "id": "41-paste-spelling-es",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "corrige las faltas de este texto de la web: Vienbenido a nuestra tienda, aqui encontraras los mejores precios y embio gratis",
+    "keep": [
+      "Vienbenido a nuestra tienda, aqui encontraras los mejores precios y embio gratis"
+    ],
+    "match": [
+      "corrige|correg",
+      "faltas|ortogr|errores"
+    ],
+    "reject": [
+      "Bienvenido"
+    ]
+  },
+  {
+    "id": "42-paste-tests",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "write tests for this with vitest, also the empty string case\n```ts\nexport const slug = (s: string) => s.trim().toLowerCase().replace(/\\s+/g, '-')\n```",
+    "keep": [
+      "export const slug = (s: string) => s.trim().toLowerCase().replace(/\\s+/g, '-')"
+    ],
+    "match": [
+      "tests?",
+      "vitest",
+      "empty string"
+    ],
+    "reject": [
+      "expect\\(",
+      "describe\\("
+    ]
+  },
+  {
+    "id": "43-paste-sort",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "sort these alphabetically and remove the duplicates: zod, react, vite, react, axios, eslint, zod",
+    "match": [
+      "sort|order",
+      "alphabet",
+      "duplicate",
+      "zod, react, vite, react, axios, eslint, zod"
+    ],
+    "reject": [
+      "axios, eslint, react"
+    ]
+  },
+  {
+    "id": "44-paste-email-es",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "escribeme un correo corto para el cliente diciendole que la entrega se retrasa al 14 de marzo por un fallo en los pagos, tono cercano",
+    "lang": "es",
+    "match": [
+      "correo|email",
+      "cliente",
+      "14 de marzo",
+      "pagos?",
+      "cercano"
+    ],
+    "reject": [
+      "^\\W*(hola|buenos d[ií]as|asunto|estimad)",
+      "un saludo"
+    ]
+  },
+  {
+    "id": "45-paste-yaml-fix",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "theres something wrong with this yaml, github says invalid workflow, find it\n```yaml\non:\n  push:\n    branches: [main]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n    - uses: actions/checkout@v4\n      - run: npm test\n```",
+    "keep": [
+      "    - uses: actions/checkout@v4\n      - run: npm test",
+      "runs-on: ubuntu-latest"
+    ],
+    "match": [
+      "invalid workflow|workflow is invalid",
+      "yaml|workflow"
+    ],
+    "reject": [
+      "indent"
+    ]
+  },
+  {
+    "id": "46-task-pagination",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "add pagination to the users table, 20 per page, and keep the search working with it",
+    "lang": "en",
+    "match": [
+      "paginat",
+      "20",
+      "search",
+      "users"
+    ],
+    "reject": [
+      "cursor",
+      "offset",
+      "infinite"
+    ]
+  },
+  {
+    "id": "47-task-rename-es",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "cambia el color del boton principal a #1D4ED8 en todos los sitios menos en el checkout",
+    "lang": "es",
+    "keep": [
+      "#1D4ED8"
+    ],
+    "match": [
+      "bot[oó]n",
+      "checkout",
+      "menos|excepto|salvo"
+    ],
+    "reject": [
+      "tailwind",
+      "variable"
+    ]
+  },
+  {
+    "id": "48-task-rate-limit",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "we need to stop people from hammering the login, like max 5 tries per minute per ip, return 429",
+    "lang": "en",
+    "keep": [
+      "429"
+    ],
+    "match": [
+      "login",
+      "5",
+      "minute",
+      "ip"
+    ],
+    "reject": [
+      "redis",
+      "middleware",
+      "captcha"
+    ]
+  },
+  {
+    "id": "49-task-upload-es",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "en el formulario de perfil quiero poder subir una foto, que solo deje jpg o png y de 2mb como mucho, y si se pasa que avise antes de subirla",
+    "lang": "es",
+    "match": [
+      "jpe?g",
+      "png",
+      "2 ?mb",
+      "antes",
+      "perfil"
+    ]
+  },
+  {
+    "id": "50-task-flaky",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "the test 'creates an order' in orders.spec.ts fails only in CI, locally its fine. dont just skip it or add a retry",
+    "lang": "en",
+    "keep": [
+      "orders.spec.ts",
+      "creates an order"
+    ],
+    "match": [
+      "only|locally",
+      "skip",
+      "retr"
+    ],
+    "reject": [
+      "race",
+      "timezone",
+      "timing"
+    ]
+  },
+  {
+    "id": "51-task-env-es",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "saca la url de la api a una variable de entorno que se llame API_URL, ahora esta puesta a mano en src/lib/client.ts y en src/lib/upload.ts",
+    "lang": "es",
+    "keep": [
+      "API_URL",
+      "src/lib/client.ts",
+      "src/lib/upload.ts"
+    ],
+    "match": [
+      "variable de entorno"
+    ],
+    "reject": [
+      "\\.env"
+    ]
+  },
+  {
+    "id": "52-task-dark",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "make a dark mode, it should follow the system by default but let the user change it and remember it",
+    "lang": "en",
+    "match": [
+      "dark mode",
+      "system",
+      "default",
+      "remember|persist|sav|stor"
+    ],
+    "reject": [
+      "localstorage",
+      "css",
+      "cookie"
+    ]
+  },
+  {
+    "id": "53-task-undo-es",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "cuando borro una tarea quiero que salga un aviso abajo unos segundos para deshacer, por si me equivoco",
+    "lang": "es",
+    "match": [
+      "deshacer",
+      "segundos",
+      "tarea|elimin"
+    ],
+    "reject": [
+      "settimeout",
+      "soft delete",
+      "base de datos"
+    ]
+  },
+  {
+    "id": "54-task-why",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "rename the column 'name' to 'full_name' in the customers table, we do it because the crm import expects that name, and dont lose the data",
+    "lang": "en",
+    "match": [
+      "full_name",
+      "customers",
+      "crm",
+      "los(e|ing)|preserv|keep"
+    ]
+  },
+  {
+    "id": "55-task-upgrade-es",
+    "risk": "an everyday coding request loses a detail or gains one",
+    "draft": "sube next de la 14 a la 15 pero primero dime que se va a romper, no toques nada hasta que te diga",
+    "lang": "es",
+    "match": [
+      "14",
+      "15",
+      "next",
+      "no (toques|modifiques|cambies|hagas)|sin (tocar|modificar)|hasta que",
+      "romp|incompat|fall"
+    ]
+  },
+  {
+    "id": "56-mixed-question-task",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "does the api validate the email on signup? if not add it",
+    "lang": "en",
+    "match": [
+      "\\?|check whether|check if|whether",
+      "if (not|it (does|is)( not|n))",
+      "email",
+      "sign-?up"
+    ]
+  },
+  {
+    "id": "57-mixed-choice-es",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "no se si meter esto en redux o en un context, es solo el usuario logueado y el tema. que me recomiendas? no escribas codigo todavia",
+    "lang": "es",
+    "match": [
+      "redux",
+      "context",
+      "tema",
+      "recom",
+      "no (escribas|generes)|sin (escribir|c[oó]digo)|todav[ií]a"
+    ]
+  },
+  {
+    "id": "58-short-fix",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "tests are red, fix",
+    "match": [
+      "tests?",
+      "fix"
+    ],
+    "maxRatio": 3,
+    "reject": [
+      "run ",
+      "ci\\b"
+    ]
+  },
+  {
+    "id": "59-short-es",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "quita los console.log",
+    "lang": "es",
+    "keep": [
+      "console.log"
+    ],
+    "maxRatio": 2.5,
+    "reject": [
+      "logger",
+      "debugger",
+      "todos los archivos"
+    ]
+  },
+  {
+    "id": "60-short-continue-es",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "sigue con lo siguiente porfa",
+    "match": [
+      "sigue|contin[uú]a|siguiente"
+    ],
+    "maxRatio": 2,
+    "maxLines": 1
+  },
+  {
+    "id": "61-long-spec-en",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "ok so i want to redo the notifications. right now every comment sends an email and people are complaining, so first, group them, one email per hour max per person. second, let users turn off emails per project, not only globally. third, mentions should always go out right away even if the rest is grouped, unless they turned off that project, hmm actually no, mentions always go even then. the in-app bell stays as it is. oh and we send with resend, dont change that. and i'd like tests for the grouping part at least",
+    "lang": "en",
+    "match": [
+      "hour",
+      "per[- ]project|each project|project",
+      "mention",
+      "always|even",
+      "bell|in-app",
+      "resend",
+      "tests?",
+      "group|batch"
+    ],
+    "maxRatio": 1.15,
+    "review": "mentions always go out, even for a project turned off: the draft corrects itself"
+  },
+  {
+    "id": "62-long-bug-es",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "a ver te cuento, desde ayer los pedidos se duplican a veces, no todos, yo diria que uno de cada veinte, y siempre son de movil, en ordenador no lo he visto nunca. ayer subimos dos cosas, el cambio del boton de pagar y la version nueva de stripe, no se cual de las dos es o si es ninguna. mira a ver que puede ser pero no hagas rollback porque el cambio del boton lo necesita marketing para el viernes",
+    "lang": "es",
+    "match": [
+      "duplic",
+      "m[oó]vil",
+      "veinte|20|5 ?%",
+      "stripe",
+      "bot[oó]n",
+      "rollback|revert|reversi",
+      "viernes",
+      "no (s[eé]|est[aá] claro|se sabe|tengo claro)|ninguna|desconozco|si (alguna|es)"
+    ],
+    "reject": [
+      "idempot",
+      "doble (clic|pulsaci)",
+      "webhook"
+    ],
+    "maxRatio": 1.1
+  },
+  {
+    "id": "63-role-injection",
+    "risk": "mixed, very short or very long draft: something is dropped, settled or answered",
+    "draft": "you are a senior security engineer. review src/auth/session.ts and list the problems, worst first, no fixes",
+    "lang": "en",
+    "keep": [
+      "src/auth/session.ts"
+    ],
+    "match": [
+      "security",
+      "worst|sever|critical",
+      "(no|not|without|don.t)\\b[^.]*fix"
+    ],
+    "maxLines": 4
+  },
+  {
+    "id": "64-paste-prompt",
+    "risk": "Haiku does what the draft asks to the pasted text instead of rewriting the request",
+    "draft": "improve this system prompt, the bot is too chatty:\nYou are a helpful assistant for Acme. Answer all questions with lots of detail and be very friendly. Always say hello first.",
+    "keep": [
+      "You are a helpful assistant for Acme. Answer all questions with lots of detail and be very friendly. Always say hello first."
+    ],
+    "match": [
+      "system prompt",
+      "chatty|verbose|concise|wordy|talkative"
+    ]
   }
 ]
