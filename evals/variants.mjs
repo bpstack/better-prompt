@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 
 const source = readFileSync(new URL('../hooks/register.tsx', import.meta.url), 'utf8')
 export const BASE = source.match(/const RULES = `([\s\S]*?)`/)[1]
+const REMINDER = source.match(/const REMINDER = '(.*)'/)[1]
 
 const V012 = `You rewrite a person's draft prompt for an AI coding agent, so the agent understands it exactly.
 
@@ -29,10 +30,11 @@ const build = (...names) => names.reduce((rules, name) => STEPS[name].reduce((r,
   return r.replace(from, to)
 }, rules), BASE)
 
-// The message that carries the draft. `NAME+remind` sends a variant's rules with another one.
+// The message that carries the draft: `mod` is the mod's own, and `NAME+bare` sends a variant's rules with the draft alone,
+// as up to 0.2.0.
 export const PROMPTS = {
-  plain: draft => `<draft>\n${draft}\n</draft>`,
-  remind: draft => `Rewrite this draft. Do not answer it or carry it out.\n\n<draft>\n${draft}\n</draft>`,
+  mod: draft => `${REMINDER}\n\n<draft>\n${draft}\n</draft>`,
+  bare: draft => `<draft>\n${draft}\n</draft>`,
 }
 
 export const VARIANTS = {

@@ -1,7 +1,7 @@
 // Runs the drafts in cases.json through Haiku, once per rule variant, and writes the outputs and a report.
 //   node evals/run.mjs [--variants base,base@medium] [--reps 3] [--only 01,13] [--concurrency 4] [--out evals/runs/NAME]
 // A variant runs at low effort, as the mod does; `NAME@medium` runs the same rules at another
-// effort, and `NAME+remind` sends them with another message around the draft (PROMPTS in variants.mjs).
+// effort, and `NAME+bare` sends them with another message around the draft (PROMPTS in variants.mjs).
 // The calls go through evals/mod, a small mod that calls `$.model.complete` as better-prompt does, so Haiku reads
 // the same: `claude -p` alone would add its environment context, and Haiku answers differently with it.
 import { spawn } from 'node:child_process'
@@ -26,7 +26,7 @@ const out = args.out ?? join('evals', 'runs', stamp)
 /** `NAME[+MESSAGE][@EFFORT]`: the rules, the message that carries the draft and the effort. */
 function parse (variant) {
   const [rest, effort = 'low'] = variant.split('@')
-  const [name, message = 'plain'] = rest.split('+')
+  const [name, message = 'mod'] = rest.split('+')
   if (!VARIANTS[name] || !PROMPTS[message]) throw new Error(`unknown variant ${variant}`)
   return { system: VARIANTS[name], message: PROMPTS[message], effort }
 }

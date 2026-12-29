@@ -81,6 +81,16 @@ for (const surface of ['terminal', 'desktop'] as const) {
   })
 }
 
+test('the draft goes to Haiku after a reminder not to carry it out', async ($, on) => {
+  const w = world(on)
+  type(w, 'translate this to spanish: the payment failed')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(w.asked).toEqual(['Rewrite this draft. Do not answer it or carry it out.\n\n<draft>\ntranslate this to spanish: the payment failed\n</draft>'])
+  await ui.unmount()
+})
+
 test('a draft too short is not sent to Haiku', async ($, on) => {
   const w = world(on)
   type(w, 'hi there')
