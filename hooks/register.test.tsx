@@ -5,8 +5,12 @@ import type { On } from 'claude-code'
 
 const ME = { kind: 'composer' } as const
 
+/** A reply from Haiku, as `$.model.complete` resolves it. */
+const answered = (text: string, outputTokens = 5) =>
+  ({ isAnswered: true, text, usage: { input_tokens: 10, output_tokens: outputTokens, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } })
+
 /** What sits beneath the mod: the box, Haiku's answer, the toasts and the engine's own band. */
-function world (on: On, reply = 'Fix the failing test in src/app.ts.') {
+function world (on: On, answer: () => unknown = () => answered('Fix the failing test in src/app.ts.')) {
   const box = { text: '' }
   const asked: string[] = []
   const toasts: string[] = []
@@ -15,10 +19,11 @@ function world (on: On, reply = 'Fix the failing test in src/app.ts.') {
     box.text = e.mode === 'replace' ? e.text : box.text + e.text
     return { isFilled: true, text: box.text, cursor: box.text.length }
   })
-  on('model.complete', ($, e) => {
+  on('model.complete', async ($, e) => {
     asked.push(e.prompt)
-    return { value: { isAnswered: true, text: reply, usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } } } as never
+    return { value: await answer() } as never
   })
+  on('prompt.submit', ($, e) => ({ text: e.text }))
   on('ui.toast', ($, e) => {
     toasts.push(e.text)
     return { value: undefined }
@@ -93,5 +98,126 @@ test('with an empty box the band is the engine\'s', async ($, on) => {
 
   expect(await ui.find({ key: 'rewrite' })).toBeUndefined()
   expect(await ui.find({ key: 'engine' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a request the engine refuses to send ends in an error, and Retry works', async ($, on) => {
+  let isBlocked = true
+  const w = world(on, () => {
+    if (isBlocked) throw new Error('model haiku is blocked')
+    return answered('Fix the failing test in src/app.ts.')
+  })
+  type(w, 'fix the failing test in src/app.ts pls')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' }).catch(() => {})
+  expect(await ui.find({ type: 'Text', text: /Haiku is rewriting/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: /No rewrite: / })).toBeDefined()
+
+  isBlocked = false
+  await ui.press({ key: 'retry' })
+  expect(await ui.find({ type: 'Text', text: /Fix the failing test/ })).toBeDefined()
+  await ui.unmount()
+})
+
+/** A rewrite left in flight: `reply` lets Haiku's answer through and waits for the mod to take it. */
+async function inFlight ($: Engine, on: On) {
+  let release = () => {}
+  const held = new Promise<void>(resolve => { release = resolve })
+  let reached = () => {}
+  const isAsked = new Promise<void>(resolve => { reached = resolve })
+  const w = world(on, async () => {
+    reached()
+    await held
+    return answered('Fix the failing test in src/app.ts.')
+  })
+  type(w, 'fix the failing test in src/app.ts pls')
+  const ui = await band($, 'terminal')
+  const pressed = ui.press({ key: 'rewrite' })
+  await isAsked
+  expect(await ui.find({ type: 'Text', text: /Haiku is rewriting/ })).toBeDefined()
+  return { w, ui, reply: async () => { release(); await pressed } }
+}
+
+for (const origin of [ME, { kind: 'sdk' }] as const) {
+  test(`${origin.kind}: sending the prompt while Haiku works drops the rewrite`, async ($, on) => {
+    const { w, ui, reply } = await inFlight($, on)
+
+    await $.prompt.submit({ text: w.box.text, wait: false, origin })
+    type(w, '')
+    await reply()
+    expect(await ui.find({ type: 'Text', text: /Haiku/ })).toBeUndefined()
+    await ui.unmount()
+  })
+}
+
+test('a prompt the person did not send leaves the rewrite running', async ($, on) => {
+  const { ui, reply } = await inFlight($, on)
+
+  await $.prompt.submit({ text: 'a task finished', wait: false, origin: { kind: 'task-notification' } })
+  await reply()
+  expect(await ui.find({ type: 'Text', text: /Fix the failing test/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a reply that reaches the token cap says it may be cut', async ($, on) => {
+  const w = world(on, () => answered('Fix the failing test in', 2048))
+  type(w, 'fix the failing test in src/app.ts pls')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(await ui.find({ type: 'Text', text: /Fix the failing test in/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /may be cut/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a reply under the token cap carries no warning', async ($, on) => {
+  const w = world(on, () => answered('Fix the failing test in src/app.ts.', 2047))
+  type(w, 'fix the failing test in src/app.ts pls')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(await ui.find({ type: 'Text', text: /may be cut/ })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a prompt the person did not send keeps the proposal and the draft mark', async ($, on) => {
+  const w = world(on)
+  const marks: unknown[] = []
+  on('state.set', ($, e, next) => {
+    if (e.key === 'hasDraft') marks.push(e.value)
+    return next(e)
+  })
+  type(w, 'fix the failing test in src/app.ts pls')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  await $.prompt.submit({ text: 'a task finished', wait: false, origin: { kind: 'task-notification' } })
+  expect(await ui.find({ type: 'Text', text: /Fix the failing test/ })).toBeDefined()
+  expect(marks).toEqual([])
+
+  await $.prompt.submit({ text: w.box.text, wait: false, origin: ME })
+  expect(await ui.find({ type: 'Text', text: /Fix the failing test/ })).toBeUndefined()
+  expect(marks).toEqual([false])
+  await ui.unmount()
+})
+
+test('a call that runs out of time says so', async ($, on) => {
+  const w = world(on, () => ({ isAnswered: false, reason: 'aborted', usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } }))
+  type(w, 'fix the failing test in src/app.ts pls')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(await ui.find({ type: 'Text', text: /No rewrite: timed out/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('Cancel goes back to the offer, with no error', async ($, on) => {
+  const { ui, reply } = await inFlight($, on)
+
+  await ui.press({ key: 'cancel' })
+  await reply()
+  expect(await ui.find({ key: 'rewrite' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /No rewrite/ })).toBeUndefined()
   await ui.unmount()
 })

@@ -1,5 +1,5 @@
 import { atom, read } from 'claude-code'
-import type { EngineInterface, Register } from 'claude-code'
+import type { EngineInterface, ModelCompleteResult, Register } from 'claude-code'
 
 import type { View } from '../types'
 
@@ -26,6 +26,9 @@ const RULES = `You rewrite a person's draft prompt for an AI coding agent, so th
 // Shorter than this is not worth a call.
 const MIN_LENGTH = 12
 
+// The reply's cap. The engine gives no stop reason, so a reply that reaches it may be cut.
+const MAX_TOKENS = 2048
+
 // What `hasDraft` holds, so a keystroke writes it only when it flips.
 let lastHasDraft: boolean | undefined
 
@@ -35,8 +38,15 @@ async function setHasDraft ($: EngineInterface, value: boolean) {
   await $.state.set(HAS_DRAFT, value)
 }
 
-// The call in flight, so Cancel can cut it.
+// The call in flight, so Cancel or a sent prompt can cut it.
 let stop: AbortController | undefined
+
+/** Back to the offer: cuts the call in flight, if any, and a reply that still comes is dropped. */
+async function reset ($: EngineInterface) {
+  stop?.abort()
+  stop = undefined
+  await $.state.set(VIEW, IDLE)
+}
 
 async function rewrite ($: EngineInterface) {
   const { text } = await $.prompt.read()
@@ -46,24 +56,37 @@ async function rewrite ($: EngineInterface) {
     return
   }
 
-  stop = new AbortController()
+  const call = new AbortController()
+  stop = call
   await $.state.set(VIEW, { kind: 'working' })
-  const r = await $.model.complete(
-    { model: 'haiku', system: RULES, prompt: `<draft>\n${draft}\n</draft>`, effort: 'low', maxTokens: 2048, timeoutMs: 30000 },
-    { signal: stop.signal },
-  )
+  let r: ModelCompleteResult | undefined
+  let refusal = ''
+  try {
+    r = await $.model.complete(
+      { model: 'haiku', system: RULES, prompt: `<draft>\n${draft}\n</draft>`, effort: 'low', maxTokens: MAX_TOKENS, timeoutMs: 30000 },
+      { signal: call.signal },
+    )
+  } catch (error) {
+    // An API failure resolves; only a request the engine will not send, such as a blocked model, rejects.
+    refusal = error instanceof Error ? error.message : String(error)
+  }
+  // Cancelled, or the prompt was sent meanwhile: the band is no longer this call's.
+  if (stop !== call) return
   stop = undefined
 
-  if (r.isAnswered) {
+  if (r === undefined) {
+    await $.state.set(VIEW, { kind: 'error', reason: refusal })
+  } else if (r.isAnswered) {
     const proposal = r.text.trim()
     // What the call cost: input counts the cached part too, so the figure is the whole prompt.
     const { input_tokens, cache_read_input_tokens, cache_creation_input_tokens, output_tokens } = r.usage
     const tokensIn = input_tokens + (cache_read_input_tokens ?? 0) + (cache_creation_input_tokens ?? 0)
     await $.state.set(VIEW, proposal === ''
       ? { kind: 'error', reason: 'empty reply' }
-      : { kind: 'proposal', text: proposal, tokensIn, tokensOut: output_tokens })
+      : { kind: 'proposal', text: proposal, tokensIn, tokensOut: output_tokens, mayBeCut: output_tokens >= MAX_TOKENS })
   } else if (r.reason === 'aborted') {
-    await $.state.set(VIEW, IDLE)
+    // `reset` already left above, so what cut this call is `timeoutMs`.
+    await $.state.set(VIEW, { kind: 'error', reason: 'timed out' })
   } else {
     await $.state.set(VIEW, { kind: 'error', reason: r.reason })
   }
@@ -87,8 +110,10 @@ export const register: Register = on => {
 
   // A sent prompt leaves nothing to rewrite.
   on('prompt.submit', async ($, e, next) => {
+    // A notification or another session's message leaves the person's draft in the box.
+    if (e.origin.kind !== 'composer' && e.origin.kind !== 'sdk') return next(e)
     await setHasDraft($, false)
-    if ((await read($, view)).kind !== 'working') await $.state.set(VIEW, IDLE)
+    await reset($)
     return next(e)
   })
 
@@ -103,7 +128,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="row">
           <Text color="suggestion">✨ Haiku is rewriting the prompt…  </Text>
-          <Button key="cancel" hotkey="c" plain dimColor onPress={() => stop?.abort()}>Cancel</Button>
+          <Button key="cancel" hotkey="c" plain dimColor onPress={() => reset($)}>Cancel</Button>
         </Box>
       )
     }
@@ -118,6 +143,7 @@ export const register: Register = on => {
             <Text>  </Text>
             <Button key="discard" hotkey="d" plain dimColor onPress={() => $.state.set(VIEW, IDLE)}>Discard</Button>
           </Box>
+          {current.mayBeCut && <Text color="warning">The reply reached the length limit: it may be cut at the end</Text>}
           <Text>{current.text}</Text>
         </Box>
       )
