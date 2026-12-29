@@ -72,8 +72,7 @@ function runBatch (batch) {
 function outcome (r, toText = text => text) {
   if (!r?.isAnswered) return { error: [r?.reason, r?.error, r?.status].filter(Boolean).join(' ') || 'no result' }
   const u = r.usage
-  let text
-  try { text = toText(r.isSchemaApplied ? JSON.parse(r.text) : r.text).trim() } catch { return { error: `unreadable JSON: ${r.text.slice(0, 200)}` } }
+  const text = toText(r.text).trim()
   return {
     text,
     tokensIn: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),

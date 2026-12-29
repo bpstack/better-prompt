@@ -1,7 +1,8 @@
 import { atom, read } from 'claude-code'
-import type { EngineInterface, ModelCompleteResult, Register } from 'claude-code'
+import type { EngineInterface, ModelCompleteResult, ModelUsage, Register } from 'claude-code'
 
 import type { View } from '../types'
+import { isNamedIn, readTechnique, TECHNIQUE, techniqueLine, techniqueMessage, TECHNIQUE_SCHEMA } from './technique'
 
 const HAS_DRAFT = { plugin: 'better-prompt', key: 'hasDraft' } as const
 const VIEW = { plugin: 'better-prompt', key: 'view' } as const
@@ -51,6 +52,25 @@ async function reset ($: EngineInterface) {
   await $.state.set(VIEW, IDLE)
 }
 
+/** What the calls took: input counts the cached part too, so the figure is the whole prompt. */
+const cost = (usages: ModelUsage[]) => ({
+  tokensIn: usages.reduce((n, u) => n + u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0), 0),
+  tokensOut: usages.reduce((n, u) => n + u.output_tokens, 0),
+})
+
+/** Asks Haiku which technique the draft describes. A failure is no answer: the rewrite never depends on it. */
+async function askTechnique ($: EngineInterface, draft: string, signal: AbortSignal) {
+  try {
+    // A short time limit, since the rewrite waits for it.
+    return await $.model.complete(
+      { model: 'haiku', system: TECHNIQUE, prompt: techniqueMessage(draft), schema: TECHNIQUE_SCHEMA, effort: 'low', maxTokens: 512, timeoutMs: 5000 },
+      { signal },
+    )
+  } catch {
+    return undefined
+  }
+}
+
 async function rewrite ($: EngineInterface) {
   const { text } = await $.prompt.read()
   const draft = text.trim()
@@ -62,6 +82,8 @@ async function rewrite ($: EngineInterface) {
   const call = new AbortController()
   stop = call
   await $.state.set(VIEW, { kind: 'working' })
+  // In a call of its own, at the same time: one more rule in RULES would unsettle the rewrite.
+  const asked = askTechnique($, draft, call.signal)
   let r: ModelCompleteResult | undefined
   let refusal = ''
   try {
@@ -73,6 +95,7 @@ async function rewrite ($: EngineInterface) {
     // An API failure resolves; only a request the engine will not send, such as a blocked model, rejects.
     refusal = error instanceof Error ? error.message : String(error)
   }
+  const hint = r?.isAnswered ? await asked : undefined
   // Cancelled, or the prompt was sent meanwhile: the band is no longer this call's.
   if (stop !== call) return
   stop = undefined
@@ -81,12 +104,18 @@ async function rewrite ($: EngineInterface) {
     await $.state.set(VIEW, { kind: 'error', reason: refusal })
   } else if (r.isAnswered) {
     const proposal = r.text.trim()
-    // What the call cost: input counts the cached part too, so the figure is the whole prompt.
-    const { input_tokens, cache_read_input_tokens, cache_creation_input_tokens, output_tokens } = r.usage
-    const tokensIn = input_tokens + (cache_read_input_tokens ?? 0) + (cache_creation_input_tokens ?? 0)
+    const technique = hint?.isAnswered ? readTechnique(hint.text) : undefined
+    // The rewrite uses technical terms, so it may name the technique itself.
+    const isOffered = technique !== undefined && !isNamedIn(proposal, technique)
     await $.state.set(VIEW, proposal === ''
       ? { kind: 'error', reason: 'empty reply' }
-      : { kind: 'proposal', text: proposal, tokensIn, tokensOut: output_tokens, mayBeCut: output_tokens >= MAX_TOKENS })
+      : {
+          kind: 'proposal',
+          text: proposal,
+          ...cost(hint ? [r.usage, hint.usage] : [r.usage]),
+          mayBeCut: r.usage.output_tokens >= MAX_TOKENS,
+          technique: isOffered ? techniqueLine(technique) : undefined,
+        })
   } else if (r.reason === 'aborted') {
     // `reset` already left above, so what cut this call is `timeoutMs`.
     await $.state.set(VIEW, { kind: 'error', reason: 'timed out' })
@@ -98,6 +127,11 @@ async function rewrite ($: EngineInterface) {
 /** Starts the rewrite without waiting: the engine reports a press that takes over 10 seconds. */
 function start ($: EngineInterface) {
   void rewrite($)
+}
+
+/** Puts the technique at the end of the proposal, to go in the box with Use. */
+async function add ($: EngineInterface, proposal: Extract<View, { kind: 'proposal' }>) {
+  await $.state.set(VIEW, { ...proposal, text: `${proposal.text}\n\n${proposal.technique}`, technique: undefined })
 }
 
 async function use ($: EngineInterface, text: string) {
@@ -153,6 +187,15 @@ export const register: Register = on => {
           </Box>
           {current.mayBeCut && <Text color="warning">The reply reached the length limit: it may be cut at the end</Text>}
           <Text>{current.text}</Text>
+          {current.technique !== undefined && (
+            <Box flexDirection="column">
+              <Box flexDirection="row">
+                <Text color="suggestion">Technique  </Text>
+                <Button key="add" hotkey="t" plain onPress={() => add($, current)}>Add</Button>
+              </Box>
+              <Text>{current.technique}</Text>
+            </Box>
+          )}
         </Box>
       )
     }
