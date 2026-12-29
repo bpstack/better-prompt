@@ -125,7 +125,7 @@ async function rewrite ($: EngineInterface) {
           text: proposal,
           ...cost(hint ? [...usages, hint.usage] : usages),
           mayBeCut: r.usage.output_tokens >= MAX_TOKENS,
-          technique: isOffered ? techniqueLine(technique) : undefined,
+          technique: isOffered ? technique : undefined,
         })
   } else if (r.reason === 'aborted') {
     // `reset` already left above, so what cut this call is `timeoutMs`.
@@ -140,9 +140,10 @@ function start ($: EngineInterface) {
   void rewrite($)
 }
 
-/** Puts the technique at the end of the proposal, to go in the box with Use. */
+/** Puts the technique's name at the end of the proposal, to go in the box with Use. What it does is for the person: the proposal says it already. */
 async function add ($: EngineInterface, proposal: Extract<View, { kind: 'proposal' }>) {
-  await $.state.set(VIEW, { ...proposal, text: `${proposal.text}\n\n${proposal.technique}`, technique: undefined })
+  if (proposal.technique === undefined) return
+  await $.state.set(VIEW, { ...proposal, text: `${proposal.text}\n\n(${proposal.technique.name})`, technique: undefined })
 }
 
 async function use ($: EngineInterface, text: string) {
@@ -204,7 +205,7 @@ export const register: Register = on => {
                 <Text color="suggestion">Technique  </Text>
                 <Button key="add" hotkey="t" plain onPress={() => add($, current)}>Add</Button>
               </Box>
-              <Text>{current.technique}</Text>
+              <Text>{techniqueLine(current.technique)}</Text>
             </Box>
           )}
         </Box>

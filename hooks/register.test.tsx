@@ -247,7 +247,7 @@ const SEARCH = 'the search asks the server on every letter, make it wait until i
 const REWRITTEN = 'The search sends a request on every keystroke. Make it wait until I stop typing.'
 const DEBOUNCE = 'Debounce: waits until you stop typing before searching.'
 
-test('the technique is offered apart, and goes in the prompt only when Add is pressed', async ($, on) => {
+test('the technique is offered apart with what it does, and Add puts only its name in the prompt', async ($, on) => {
   const w = world(on, () => answered(REWRITTEN), () => technique('Debounce', 'waits until you stop typing before searching.'))
   type(w, SEARCH)
   const ui = await band($, 'terminal')
@@ -259,7 +259,7 @@ test('the technique is offered apart, and goes in the prompt only when Add is pr
   await ui.press({ key: 'add' })
   expect(await ui.find({ key: 'add' })).toBeUndefined()
   await ui.press({ key: 'use' })
-  expect(w.box.text).toBe(`${REWRITTEN}\n\n${DEBOUNCE}`)
+  expect(w.box.text).toBe(`${REWRITTEN}\n\n(Debounce)`)
   await ui.unmount()
 })
 

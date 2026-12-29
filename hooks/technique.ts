@@ -36,5 +36,5 @@ export function readTechnique (reply: string): Technique | undefined {
 export const isNamedIn = (text: string, { name }: Technique) =>
   name.split(/[()/]/).map(n => n.trim().toLowerCase()).some(n => n !== '' && text.toLowerCase().includes(n))
 
-/** The line the band shows, and the one Add puts in the prompt. */
+/** The line the band shows, for the person to judge whether it fits. */
 export const techniqueLine = ({ name, what }: Technique) => what === '' ? name : `${name}: ${what}`

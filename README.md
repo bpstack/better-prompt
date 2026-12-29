@@ -7,7 +7,7 @@ A Claude Code mod: Haiku rewrites the draft in your prompt box, clearer and keep
 Type a draft, then click **✨ Rewrite with Haiku**, or press `ctrl+x tab` and `m`. When Haiku's version shows:
 
 - **`u` Use** puts it in the box, in place of your draft. Edit it if you like, and send it yourself.
-- **`t` Add** appears when your draft describes a known technique in everyday words: Haiku names it below its version, and Add puts that line at the end.
+- **`t` Add** appears when your draft describes a known technique in everyday words: Haiku names it below its version, with what it does, and Add puts its name at the end.
 - **`d` Discard** leaves your draft as you typed it.
 - **`c` Cancel** stops the call while Haiku works.
 

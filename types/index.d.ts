@@ -2,7 +2,7 @@
 export type View =
   | { kind: 'idle' }
   | { kind: 'working' }
-  | { kind: 'proposal'; text: string; tokensIn: number; tokensOut: number; mayBeCut: boolean; technique?: string }
+  | { kind: 'proposal'; text: string; tokensIn: number; tokensOut: number; mayBeCut: boolean; technique?: { name: string; what: string } }
   | { kind: 'error'; reason: string }
 
 declare module 'claude-code' {
