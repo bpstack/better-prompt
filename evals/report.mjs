@@ -5,8 +5,8 @@ import { join } from 'node:path'
 import { check } from './checks.mjs'
 
 const dir = process.argv[2]
-const { variants, reps, results } = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'))
-const cases = JSON.parse(readFileSync(new URL('./cases.json', import.meta.url), 'utf8'))
+const { cases: file = 'cases', variants, reps, results } = JSON.parse(readFileSync(join(dir, 'results.json'), 'utf8'))
+const cases = JSON.parse(readFileSync(new URL(`./${file}.json`, import.meta.url), 'utf8'))
   .filter(c => results.some(r => r.id === c.id))
 // Scored again with the current checks, so a fixed check applies to old runs too.
 for (const r of results) if (!r.error) r.fails = check(cases.find(c => c.id === r.id), r.text)

@@ -13,10 +13,10 @@ export function register (on) {
     async function worker () {
       while (next < jobs.length) {
         const i = next++
-        const { system, prompt, effort } = jobs[i]
+        const { system, prompt, effort, schema } = jobs[i]
         const start = Date.now()
         try {
-          const r = await $.model.complete({ model: 'haiku', system, prompt, effort, maxTokens: 2048, timeoutMs: 30000 })
+          const r = await $.model.complete({ model: 'haiku', system, prompt, effort, schema, maxTokens: 2048, timeoutMs: 30000 })
           results[i] = { ...r, ms: Date.now() - start }
         } catch (error) {
           results[i] = { isAnswered: false, reason: String(error) }

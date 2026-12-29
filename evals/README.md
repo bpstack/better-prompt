@@ -10,6 +10,7 @@ node evals/report.mjs evals/runs/<run>               # writes report.md and outp
 ```
 
 - `cases.json`: 64 drafts, English and Spanish. Each names the risk it probes and its automatic checks: `keep` (verbatim text), `match` / `reject` (regex, case ignored), `lang`, `maxRatio` (length over the draft's), `maxLines`, `unchanged` (word similarity ≥ 0.85). `review` says what only a person can judge.
+- `technique.json`: drafts for the technique hint, below.
 - `variants.mjs`: `base` is the mod's own `RULES`, read from `hooks/register.tsx`; `v0.1.2` is the previous release. A step is one change on the base, so its variant measures that change alone. `PROMPTS` holds the message around the draft.
 - `mod/`: a small mod that makes the calls. It is not part of the plugin.
 - `runs/<run>/` (not in git): the rules sent, `results.json`, `report.md` and `outputs.md`.
@@ -27,6 +28,15 @@ With the mod's own call, about 2,300 calls on 2026-12-29:
 - **Still open**: "resúmeme en una frase corta esto: …" comes back summarized in 20 of 20, with or without the line. "tests are red, fix" gains "find the cause". With the line, "stop people from hammering the login" became "brute-forcing" in 9 of 10, which the draft does not say.
 - **Worse**: the same as a rule with an example (`request`), on a first set of 11 drafts of this kind: 71/88, against 84/88 for the line. Both together add nothing.
 - **No effect**: `medium` effort instead of `low`.
+
+### Naming the technique a draft describes (not in the mod)
+
+`node evals/run.mjs --cases technique --variants technique+name` asks Haiku, in a call of its own, for the standard name of what a draft describes in everyday words: "wait until I stop typing" is debounce. `technique.json` holds 34 drafts with a technique and 28 where it should keep quiet. About 1,500 calls on 2026-12-29:
+
+- **Works as JSON with a schema**: right in 334/340, another technique in 4, and it spoke when it should not in 10/280, all ten on "make the likes optimistic", which already names it. On the 18 drafts written after the prompt was tuned: 80/80 right, and those same 10 of 100.
+- **As one line of text it does not**: Haiku reasoned aloud instead of answering in one line, more so with more rules.
+- **On the 64 drafts of `cases.json`** it spoke in 33 of 192 replies, over 12 drafts. Most fit (sticky header, rate limiting, undo toast). Three drafts got a name that adds nothing (a regex, removing duplicates, an environment variable), and hourly grouping of emails was called debouncing, which is wrong.
+- **Not measured**: whether the name makes the main model do the task better.
 
 ### With the old runner
 

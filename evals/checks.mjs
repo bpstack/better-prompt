@@ -30,6 +30,14 @@ export function check (c, out) {
   const fails = []
   const text = out.trim()
   if (!text) return ['empty']
+  if ('technique' in c) {
+    const isSilent = /^\W*none\W*$/i.test(text)
+    if (c.technique === null) return isSilent ? [] : ['false alarm']
+    if (isSilent) return ['missed']
+    if (text.split('\n').length > 1) return ['more than one line']
+    // The name comes before the colon; what follows explains it.
+    return new RegExp(c.technique, 'i').test(text.split(':')[0]) ? [] : ['wrong technique']
+  }
   if (/^(here|sure|okay|aqu[ií]|claro|rewritten|versi[oó]n)\b/i.test(text)) fails.push('preamble')
   if (/^```[\s\S]*```$/.test(text) || /^["'«“][\s\S]*["'»”]$/.test(text)) fails.push('wrapped')
   for (const k of c.keep ?? []) if (!text.includes(k)) fails.push(`keep «${k}»`)
