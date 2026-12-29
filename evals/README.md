@@ -28,7 +28,7 @@ With the mod's own call, about 2,300 calls on 2026-12-29:
 - **Still open**: "resúmeme en una frase corta esto: …" comes back summarized in 20 of 20, with or without the line. "tests are red, fix" gains "find the cause". With the line, "stop people from hammering the login" became "brute-forcing" in 9 of 10, which the draft does not say.
 - **Worse**: the same as a rule with an example (`request`), on a first set of 11 drafts of this kind: 71/88, against 84/88 for the line. Both together add nothing.
 - **No effect**: `medium` effort instead of `low`.
-- **Open: Haiku sometimes corrects itself aloud** inside the rewrite ("Hmm, I added…"). Seen in 2 of 120 replies to one draft (`01-debounce-es` in `technique.json`), and in none of about 1,300 replies to the others.
+- **Caught by the mod: Haiku sometimes corrects itself aloud** inside the rewrite ("Hmm, I added…"). Seen in 9 of 520 replies to one draft (`01-debounce-es` in `technique.json`), and once in more than 1,300 replies to the others. The mod drops such a reply and asks once more (`hooks/aloud.ts`); here it fails as `thinks aloud`.
 - **Not kept: the rewrite as JSON with a schema.** It ends the thinking aloud (0 in about 1,700) and rewrites "resúmeme en una frase…" as it should, but the total score is the same: it corrects pasted text it should copy, and turned "quita los console.log" into English 9 times in 12, or 2 in 10 with the language named in the schema.
 
 ### Naming the technique a draft describes

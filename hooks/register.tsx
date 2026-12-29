@@ -2,6 +2,7 @@ import { atom, read } from 'claude-code'
 import type { EngineInterface, ModelCompleteResult, ModelUsage, Register } from 'claude-code'
 
 import type { View } from '../types'
+import { thinksAloud } from './aloud'
 import { isNamedIn, readTechnique, TECHNIQUE, techniqueLine, techniqueMessage, TECHNIQUE_SCHEMA } from './technique'
 
 const HAS_DRAFT = { plugin: 'better-prompt', key: 'hasDraft' } as const
@@ -86,12 +87,20 @@ async function rewrite ($: EngineInterface) {
   const asked = askTechnique($, draft, call.signal)
   let r: ModelCompleteResult | undefined
   let refusal = ''
+  const usages: ModelUsage[] = []
+  let isAloud = false
   try {
-    r = await $.model.complete(
-      { model: 'haiku', system: RULES, prompt: `${REMINDER}\n\n<draft>\n${draft}\n</draft>`, effort: 'low', maxTokens: MAX_TOKENS, timeoutMs: 30000 },
-      { signal: call.signal },
-    )
+    // Once more when Haiku comments on its own rewrite inside the reply: it is rare, so a second one is nearly always clean.
+    for (let attempt = 1; attempt === 1 || (attempt === 2 && isAloud && stop === call); attempt++) {
+      r = await $.model.complete(
+        { model: 'haiku', system: RULES, prompt: `${REMINDER}\n\n<draft>\n${draft}\n</draft>`, effort: 'low', maxTokens: MAX_TOKENS, timeoutMs: 30000 },
+        { signal: call.signal },
+      )
+      usages.push(r.usage)
+      isAloud = r.isAnswered && thinksAloud(r.text, draft)
+    }
   } catch (error) {
+    r = undefined
     // An API failure resolves; only a request the engine will not send, such as a blocked model, rejects.
     refusal = error instanceof Error ? error.message : String(error)
   }
@@ -102,6 +111,8 @@ async function rewrite ($: EngineInterface) {
 
   if (r === undefined) {
     await $.state.set(VIEW, { kind: 'error', reason: refusal })
+  } else if (isAloud) {
+    await $.state.set(VIEW, { kind: 'error', reason: 'Haiku mixed its own comments into the reply' })
   } else if (r.isAnswered) {
     const proposal = r.text.trim()
     const technique = hint?.isAnswered ? readTechnique(hint.text) : undefined
@@ -112,7 +123,7 @@ async function rewrite ($: EngineInterface) {
       : {
           kind: 'proposal',
           text: proposal,
-          ...cost(hint ? [r.usage, hint.usage] : [r.usage]),
+          ...cost(hint ? [...usages, hint.usage] : usages),
           mayBeCut: r.usage.output_tokens >= MAX_TOKENS,
           technique: isOffered ? techniqueLine(technique) : undefined,
         })

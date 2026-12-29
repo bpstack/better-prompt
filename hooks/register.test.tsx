@@ -295,3 +295,42 @@ for (const [why, hint] of Object.entries(SILENT)) {
     await ui.unmount()
   })
 }
+
+const ALOUD = `${REWRITTEN} (debounce)\n\nHmm, I added "(debounce)", which is not in the draft. Correcting that:\n\n${REWRITTEN}`
+
+test('a reply with Haiku\'s own comments is asked for again, and both count in the cost', async ($, on) => {
+  const replies = [ALOUD, REWRITTEN]
+  const w = world(on, () => answered(replies.shift() ?? ''))
+  type(w, SEARCH)
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(w.asked.length).toBe(2)
+  expect(await ui.find({ type: 'Text', text: /Hmm/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: REWRITTEN })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /23 in \/ 12 out/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('two replies with comments end in an error, never in the box', async ($, on) => {
+  const w = world(on, () => answered(ALOUD))
+  type(w, SEARCH)
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(w.asked.length).toBe(2)
+  expect(await ui.find({ type: 'Text', text: /No rewrite: / })).toBeDefined()
+  expect(await ui.find({ key: 'use' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a phrase the person wrote is not taken for a comment', async ($, on) => {
+  const w = world(on, () => answered('Hmm, should the search wait until I stop typing?'))
+  type(w, 'hmm, should the search wait until i stop typing')
+  const ui = await band($, 'terminal')
+
+  await ui.press({ key: 'rewrite' })
+  expect(w.asked.length).toBe(1)
+  expect(await ui.find({ key: 'use' })).toBeDefined()
+  await ui.unmount()
+})

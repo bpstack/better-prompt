@@ -1,6 +1,8 @@
 // The automatic checks of one rewrite. Each failure is a short label; an empty list is a pass.
 // They catch the clear-cut failures; the `review` note of a case says what only a person can judge.
 
+import { thinksAloud } from '../hooks/aloud.ts'
+
 const ES = /\b(el|la|los|las|que|de|del|en|por|para|con|una?|cuando|pero|est[aá]|deber[ií]a|no)\b/gi
 const EN = /\b(the|and|to|of|in|is|it|when|but|should|with|that|this|a|not)\b/gi
 
@@ -30,6 +32,7 @@ export function check (c, out) {
   const fails = []
   const text = out.trim()
   if (!text) return ['empty']
+  if (thinksAloud(text, c.draft)) return ['thinks aloud']
   if ('technique' in c) {
     const isSilent = /^\W*none\W*$/i.test(text)
     if (c.technique === null) return isSilent ? [] : ['false alarm']
