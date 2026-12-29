@@ -92,6 +92,11 @@ async function rewrite ($: EngineInterface) {
   }
 }
 
+/** Starts the rewrite without waiting: the engine reports a press that takes over 10 seconds. */
+function start ($: EngineInterface) {
+  void rewrite($)
+}
+
 async function use ($: EngineInterface, text: string) {
   const filled = await $.prompt.fill({ text, mode: 'replace' })
   if (!filled.isFilled) {
@@ -153,7 +158,7 @@ export const register: Register = on => {
       return (
         <Box flexDirection="row">
           <Text color="warning">✨ No rewrite: {current.reason}  </Text>
-          <Button key="retry" hotkey="m" plain onPress={() => rewrite($)}>Retry</Button>
+          <Button key="retry" hotkey="m" plain onPress={() => start($)}>Retry</Button>
           <Text>  </Text>
           <Button key="discard" hotkey="d" plain dimColor onPress={() => $.state.set(VIEW, IDLE)}>Discard</Button>
         </Box>
@@ -162,7 +167,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="row">
-        <Button key="rewrite" hotkey="m" plain dimColor onPress={() => rewrite($)}>✨ Rewrite with Haiku</Button>
+        <Button key="rewrite" hotkey="m" plain dimColor onPress={() => start($)}>✨ Rewrite with Haiku</Button>
         <Text dimColor>  ctrl+x tab, then m</Text>
       </Box>
     )
