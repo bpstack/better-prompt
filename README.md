@@ -1,44 +1,40 @@
 # Better Prompt
 
-A Claude Code mod: Haiku rewrites the draft in your prompt box, clearer and keeping its intent. You read its version above the prompt and choose whether to use it. Nothing is sent for you.
-
-It is for you to see your request in order before you send it. Do not expect the main model to work better for it: [in a small test it did not](#does-it-make-claude-work-better).
+A Claude Code mod: Haiku rewrites the draft in your prompt box, clearer and keeping its intent. You read it and choose whether to use it. Nothing is sent for you.
 
 ![Better Prompt rewriting a draft](.github/demo.gif)
 
-Type a draft, then click **✨ Rewrite with Haiku**, or press `ctrl+x tab` and `m`. When Haiku's version shows:
+## Use
 
-- **`u` Use** puts it in the box, in place of your draft. Edit it if you like, and send it yourself.
-- **`d` Discard** leaves your draft as you typed it.
-- **`c` Cancel** stops the call while Haiku works.
+Type a draft, then click **✨ Rewrite with Haiku**, or press `ctrl+x tab` and `m`.
+
+- **`u` Use** puts Haiku's version in the box. You send it yourself.
+- **`d` Discard** leaves your draft as it was.
+- **`c` Cancel** stops Haiku while it works.
 
 ```text
 ❯ the signup form lets people send it with empty stuff or a wrong email and then they get an ugly error from the server, i want it to tell them right under each field whats wrong before it sends anything
 ```
 
 ```text
-✨ Haiku's version · rewrite cost: 432 in / 64 out  u: Use  d: Discard
-The signup form currently lets users submit with empty fields or an invalid email, and then they see an unclear error from the server. I want the form to validate each field before submitting and show the specific problem directly under that field.
+✨ Haiku's version · rewrite cost: 518 in / 63 out  u: Use  d: Discard
+The signup form lets users submit with empty fields or an invalid email, and then they get a raw error from the server. I want the form to show a validation message directly under each field that is wrong, before anything is sent.
 ```
 
-**Read Haiku's version before you use it:** it can drop or add a detail, most of all in pasted logs and code.
+**Read it before you use it:** Haiku can drop or add a detail.
 
-## Does it make Claude work better?
+## When it helps
 
-Not in our test. On 2026-12-30, Claude Opus 5.6 did two coding tasks from a messy draft (82 and 194 words, in Spanish) and from Haiku's rewrite of it, three times each. All 12 runs passed every hidden check, at about the same cost and time: Claude had understood the messy drafts too.
-
-That is two tasks in small projects with one model. A smaller model, a larger project or a vaguer request could differ.
-
-## Does it save tokens?
-
-No, it adds them: each rewrite is one more call, to Haiku, and **rewrite cost** is what that call took. Your prompt comes out about as long as your draft, so the main model reads about as much.
+It lets you see your request in order before you send it.
 
 | Your prompt | Worth it? |
 | --- | --- |
-| Short and clear | No: tokens and time for nothing |
-| Short but confusing | Yes, for clarity |
-| Long and messy (dictated, scattered ideas) | Where it helps you most: you see at once whether it says what you want |
-| Mostly pasted material (logs, code, errors) | No: Haiku may drop a detail exactly where precision matters |
+| Long, messy or dictated | Yes, this is where it helps most |
+| Short but confusing | Yes |
+| Short and clear | No |
+| Mostly code or logs | No, details matter too much there |
+
+It does not save tokens: each rewrite is an extra call to Haiku, and the band shows its cost. Nor did it make Claude work better in [a small test](evals/README.md#whether-the-rewrite-makes-claude-work-better): Claude understood the messy drafts just as well.
 
 ## Install
 
@@ -47,31 +43,30 @@ No, it adds them: each rewrite is one more call, to Haiku, and **rewrite cost** 
 /plugin install better-prompt@better-prompt
 ```
 
-Requires a Claude Code version with mods. Built and tested on 2.1.304.
+Needs a Claude Code version with mods. Tested on 2.1.304 and 2.1.358.
 
-To update, run `claude plugin marketplace update better-prompt`, then `claude plugin update better-prompt@better-prompt`, and `/reload-plugins` in Claude Code. Or let it update on its own: `/plugin` → **Marketplaces** → **better-prompt** → **Enable auto-update** (Claude Code leaves it off for marketplaces outside Anthropic's).
+To update:
+
+```bash
+claude plugin marketplace update better-prompt
+claude plugin update better-prompt@better-prompt
+```
+
+Then run `/reload-plugins`. To update automatically: `/plugin` → **Marketplaces** → **better-prompt** → **Enable auto-update**.
 
 ## How it works
 
-One hooks module ([`hooks/register.tsx`](hooks/register.tsx)): it reads the draft with `$.prompt.read()`, sends it to Haiku with `$.model.complete()` and puts the answer in the box with `$.prompt.fill()`. Haiku sees your draft alone, not the conversation, and is told to keep every fact, path, number and doubt, to keep a question a question, to copy pasted code and logs as they are, to keep your language and never translate it, to name what you describe with its technical term, and to add nothing you did not ask.
+Haiku sees only your draft, not the conversation or your files. It is told to keep every fact, doubt and question, to keep your language, and to add nothing. The code is in [`hooks/register.tsx`](hooks/register.tsx).
 
 ## Development
 
 ```bash
 claude plugin validate .
-claude plugin test .     # runs hooks/register.test.tsx against the engine
+claude plugin test .
 ```
 
-The tests mock Haiku. To see what a change to the rules does to real rewrites, run the drafts in [`evals/`](evals/README.md) through Haiku: `node evals/run.mjs --variants base,v0.1.2`.
+The tests mock Haiku. To try a change to the rules on real rewrites, see [`evals/`](evals/README.md).
 
-### Releasing
-
-Users get a change only when the version goes up: Claude Code installs by `version`, not by tag.
-
-1. Commit the change on its own (`fix(...)`, `feat(...)`), with `validate` and `test` green.
-2. Bump `version` in **both** `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, to the same number, in one commit: `chore(marketplace): bump better-prompt to X.Y.Z`.
-3. Push.
-
-`X.Y.Z`: `Z` for a fix, `Y` for a feature, `X` for a change that breaks how it is used.
+To release, set the same new `version` in `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json`, and push. Users only get a change when the version goes up.
 
 MIT © bpstack
