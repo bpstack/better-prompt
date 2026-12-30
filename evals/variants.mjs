@@ -3,7 +3,6 @@
 // To try a change, add a step: a list of [from, to] replacements on the base, each `from` occurring exactly once.
 // A variant with one step differs from the base in that step alone, so its score says what the step does.
 import { readFileSync } from 'node:fs'
-import { readTechnique, TECHNIQUE, techniqueLine, techniqueMessage, TECHNIQUE_SCHEMA } from '../hooks/technique.ts'
 
 const source = readFileSync(new URL('../hooks/register.tsx', import.meta.url), 'utf8')
 export const BASE = source.match(/const RULES = `([\s\S]*?)`/)[1]
@@ -36,24 +35,10 @@ const build = (...names) => names.reduce((rules, name) => STEPS[name].reduce((r,
 export const PROMPTS = {
   mod: draft => `${REMINDER}\n\n<draft>\n${draft}\n</draft>`,
   bare: draft => `<draft>\n${draft}\n</draft>`,
-  name: techniqueMessage,
-}
-
-// Not a rewrite: it names the technique a draft describes. Run it as `technique+name`, with `--cases technique`.
-/** Variants that answer in JSON: the schema the reply is held to, and the line it stands for. */
-export const SCHEMAS = {
-  technique: {
-    schema: TECHNIQUE_SCHEMA,
-    toText: reply => {
-      const technique = readTechnique(reply)
-      return technique ? techniqueLine(technique) : 'NONE'
-    },
-  },
 }
 
 export const VARIANTS = {
   base: BASE,
   'v0.1.2': V012,
-  technique: TECHNIQUE,
   ...Object.fromEntries(Object.keys(STEPS).map(name => [name, build(name)])),
 }

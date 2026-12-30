@@ -10,7 +10,6 @@ node evals/report.mjs evals/runs/<run>               # writes report.md and outp
 ```
 
 - `cases.json`: 64 drafts, English and Spanish. Each names the risk it probes and its automatic checks: `keep` (verbatim text), `match` / `reject` (regex, case ignored), `lang`, `maxRatio` (length over the draft's), `maxLines`, `unchanged` (word similarity ≥ 0.85). `review` says what only a person can judge.
-- `technique.json`: drafts for the technique hint, below.
 - `variants.mjs`: `base` is the mod's own `RULES`, read from `hooks/register.tsx`; `v0.1.2` is the previous release. A step is one change on the base, so its variant measures that change alone. `PROMPTS` holds the message around the draft.
 - `mod/`: a small mod that makes the calls. It is not part of the plugin.
 - `runs/<run>/` (not in git): the rules sent, `results.json`, `report.md` and `outputs.md`.
@@ -28,17 +27,23 @@ With the mod's own call, about 2,300 calls on 2026-12-29:
 - **Still open**: "resúmeme en una frase corta esto: …" comes back summarized in 20 of 20, with or without the line. "tests are red, fix" gains "find the cause". With the line, "stop people from hammering the login" became "brute-forcing" in 9 of 10, which the draft does not say.
 - **Worse**: the same as a rule with an example (`request`), on a first set of 11 drafts of this kind: 71/88, against 84/88 for the line. Both together add nothing.
 - **No effect**: `medium` effort instead of `low`.
-- **Caught by the mod: Haiku sometimes corrects itself aloud** inside the rewrite ("Hmm, I added…"). Seen in 9 of 520 replies to one draft (`01-debounce-es` in `technique.json`), and once in more than 1,300 replies to the others. The mod drops such a reply and asks once more (`hooks/aloud.ts`); here it fails as `thinks aloud`.
+- **Caught by the mod: Haiku sometimes corrects itself aloud** inside the rewrite ("Hmm, I added…"). Seen in 9 of 520 replies to one draft ("el buscador hace una peticion por cada letra que escribo, que espere a que termine de escribir"), and once in more than 1,300 replies to the others. The mod drops such a reply and asks once more (`hooks/aloud.ts`); here it fails as `thinks aloud`.
 - **Not kept: the rewrite as JSON with a schema.** It ends the thinking aloud (0 in about 1,700) and rewrites "resúmeme en una frase…" as it should, but the total score is the same: it corrects pasted text it should copy, and turned "quita los console.log" into English 9 times in 12, or 2 in 10 with the language named in the schema.
 
-### Naming the technique a draft describes
+### Naming the technique a draft describes (tried in 0.3.0, removed)
 
-`node evals/run.mjs --cases technique --variants technique+name` runs the mod's second call (`hooks/technique.ts`), which asks Haiku for the standard name of what a draft describes in everyday words: "wait until I stop typing" is debounce. `technique.json` holds 34 drafts with a technique and 28 where it should keep quiet. About 1,500 calls on 2026-12-29:
+A second call asked Haiku for the standard name of what a draft describes: "wait until I stop typing" is debounce. It named it right in 334 of 340 replies, nearly all to drafts of one or two sentences. It was removed because the name did not turn out to be needed: in the test below, Claude built the debounce and the soft delete from the draft that did not name them. The code and its 62 drafts are in the history, up to `59a0ca6`.
 
-- **Works as JSON with a schema**: right in 334/340, another technique in 4, and it spoke when it should not in 10/280, all ten on "make the likes optimistic", which already names it. On the 18 drafts written after the prompt was tuned: 80/80 right, and those same 10 of 100.
-- **As one line of text it does not**: Haiku reasoned aloud instead of answering in one line, more so with more rules.
-- **On the 64 drafts of `cases.json`** it spoke in 33 of 192 replies, over 12 drafts. Most fit (sticky header, rate limiting, undo toast). Three drafts got a name that adds nothing (a regex, removing duplicates, an environment variable), and hourly grouping of emails was called debouncing, which is wrong.
-- **Not measured**: whether the name makes the main model do the task better.
+### Whether the rewrite makes Claude work better
+
+On 2026-12-30, Claude Opus 5.6 did two tasks in small Node projects, from the draft and from Haiku's rewrite, three times each, and hidden checks scored the result:
+
+| Task | Draft | Rewrite |
+| --- | --- | --- |
+| A cart, 82 words | 6/6 checks in every run, $0.150, 38 s | 6/6, $0.150, 33 s |
+| A customers section, 194 words | 12/12, $0.178, 47 s | 12/12, $0.190, 47 s |
+
+A tie, at the top of the scale: these tasks cannot show a gain, and more of the same kind would not either. A new test needs tasks that Claude fails from the draft.
 
 ### With the old runner
 

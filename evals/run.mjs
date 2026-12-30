@@ -1,5 +1,5 @@
 // Runs the drafts in cases.json through Haiku, once per rule variant, and writes the outputs and a report.
-//   node evals/run.mjs [--variants base,base@medium] [--reps 3] [--only 01,13] [--concurrency 8] [--out evals/runs/NAME] [--cases technique]
+//   node evals/run.mjs [--variants base,base@medium] [--reps 3] [--only 01,13] [--concurrency 4] [--out evals/runs/NAME]
 // A variant runs at low effort, as the mod does; `NAME@medium` runs the same rules at another
 // effort, and `NAME+bare` sends them with another message around the draft (PROMPTS in variants.mjs).
 // The calls go through evals/mod, a small mod that calls `$.model.complete` as better-prompt does, so Haiku reads
@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { check } from './checks.mjs'
-import { PROMPTS, SCHEMAS, VARIANTS } from './variants.mjs'
+import { PROMPTS, VARIANTS } from './variants.mjs'
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) =>
   a.startsWith('--') ? [...pairs, [a.slice(2), all[i + 1]]] : pairs, []))
@@ -18,7 +18,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) 
 const variants = (args.variants ?? Object.keys(VARIANTS).join(',')).split(',')
 const reps = Number(args.reps ?? 3)
 const concurrency = Number(args.concurrency ?? 8)
-const cases = JSON.parse(readFileSync(new URL(`./${args.cases ?? 'cases'}.json`, import.meta.url), 'utf8'))
+const cases = JSON.parse(readFileSync(new URL('./cases.json', import.meta.url), 'utf8'))
   .filter(c => !args.only || args.only.split(',').some(p => c.id.startsWith(p)))
 const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
 const out = args.out ?? join('evals', 'runs', stamp)
@@ -28,7 +28,7 @@ function parse (variant) {
   const [rest, effort = 'low'] = variant.split('@')
   const [name, message = 'mod'] = rest.split('+')
   if (!VARIANTS[name] || !PROMPTS[message]) throw new Error(`unknown variant ${variant}`)
-  return { system: VARIANTS[name], message: PROMPTS[message], effort, ...SCHEMAS[name] }
+  return { system: VARIANTS[name], message: PROMPTS[message], effort }
 }
 
 mkdirSync(join(out, 'rules'), { recursive: true })
@@ -62,19 +62,18 @@ function runBatch (batch) {
       } catch { reject(new Error(`unreadable reply: ${stdout.slice(0, 300)}`)) }
     })
     const jobs = batch.map(({ v, c }) => {
-      const { system, message, effort, schema } = parse(v)
-      return { system, prompt: message(c.draft), effort, schema }
+      const { system, message, effort } = parse(v)
+      return { system, prompt: message(c.draft), effort }
     })
     p.stdin.end(`/rewrite-eval ${JSON.stringify({ jobs, concurrency })}`)
   })
 }
 
-function outcome (r, toText = text => text) {
+function outcome (r) {
   if (!r?.isAnswered) return { error: [r?.reason, r?.error, r?.status].filter(Boolean).join(' ') || 'no result' }
   const u = r.usage
-  const text = toText(r.text).trim()
   return {
-    text,
+    text: r.text.trim(),
     tokensIn: u.input_tokens + (u.cache_read_input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0),
     tokensOut: u.output_tokens,
     ms: r.ms,
@@ -92,7 +91,7 @@ try {
       const batch = pending.slice(i, i + BATCH)
       const replies = await runBatch(batch).catch(e => batch.map(() => ({ reason: e.message })))
       batch.forEach((job, k) => {
-        const r = outcome(replies[k], parse(job.v).toText)
+        const r = outcome(replies[k])
         if (r.error && round < 3) return failed.push(job)
         results.push({ variant: job.v, id: job.c.id, rep: job.rep, ...r, fails: r.error ? ['error'] : check(job.c, r.text) })
       })
@@ -106,5 +105,5 @@ try {
 process.stderr.write('\n')
 
 results.sort((a, b) => a.id.localeCompare(b.id) || variants.indexOf(a.variant) - variants.indexOf(b.variant) || a.rep - b.rep)
-writeFileSync(join(out, 'results.json'), JSON.stringify({ cases: args.cases ?? 'cases', variants, reps, results }, null, 2))
+writeFileSync(join(out, 'results.json'), JSON.stringify({ variants, reps, results }, null, 2))
 console.log(`results in ${out}/results.json; report with: node evals/report.mjs ${out}`)

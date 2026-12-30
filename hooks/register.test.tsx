@@ -9,18 +9,8 @@ const ME = { kind: 'composer' } as const
 const answered = (text: string, outputTokens = 5) =>
   ({ isAnswered: true, text, usage: { input_tokens: 10, output_tokens: outputTokens, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } })
 
-/** Haiku's reply to the technique question: it goes with a schema and is JSON. */
-const technique = (name: string, what = '', isAlreadyNamed = false) => {
-  const reply = answered(JSON.stringify({ name, isAlreadyNamed, what }))
-  return { ...reply, usage: { ...reply.usage, input_tokens: 3, output_tokens: 2 } }
-}
-
-/** What sits beneath the mod: the box, Haiku's two answers, the toasts and the engine's own band. */
-function world (
-  on: On,
-  answer: () => unknown = () => answered('Fix the failing test in src/app.ts.'),
-  hint: () => unknown = () => technique(''),
-) {
+/** What sits beneath the mod: the box, Haiku's answer, the toasts and the engine's own band. */
+function world (on: On, answer: () => unknown = () => answered('Fix the failing test in src/app.ts.')) {
   const box = { text: '' }
   const asked: string[] = []
   const toasts: string[] = []
@@ -30,7 +20,6 @@ function world (
     return { isFilled: true, text: box.text, cursor: box.text.length }
   })
   on('model.complete', async ($, e) => {
-    if (e.schema) return { value: await hint() } as never
     asked.push(e.prompt)
     return { value: await answer() } as never
   })
@@ -70,7 +59,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await ui.press({ key: 'rewrite' })
     expect(w.asked[0]).toContain('fix the failing test in src/app.ts pls')
     expect(await ui.find({ type: 'Text', text: /Fix the failing test/ })).toBeDefined()
-    expect((await ui.find({ type: 'Text', text: / in \/ / }))?.text).toBe('· rewrite cost: 13 in / 7 out  ')
+    expect((await ui.find({ type: 'Text', text: / in \/ / }))?.text).toBe('· rewrite cost: 10 in / 5 out  ')
     expect(w.box.text).toBe('fix the failing test in src/app.ts pls')
 
     await ui.press({ key: 'use' })
@@ -245,57 +234,6 @@ test('Cancel goes back to the offer, with no error', async ($, on) => {
 
 const SEARCH = 'the search asks the server on every letter, make it wait until i stop typing'
 const REWRITTEN = 'The search sends a request on every keystroke. Make it wait until I stop typing.'
-const DEBOUNCE = 'Debounce: waits until you stop typing before searching.'
-
-test('the technique is offered apart with what it does, and Add puts only its name in the prompt', async ($, on) => {
-  const w = world(on, () => answered(REWRITTEN), () => technique('Debounce', 'waits until you stop typing before searching.'))
-  type(w, SEARCH)
-  const ui = await band($, 'terminal')
-
-  await ui.press({ key: 'rewrite' })
-  expect(await ui.find({ type: 'Text', text: DEBOUNCE })).toBeDefined()
-  expect((await ui.findAll({ type: 'Text', text: REWRITTEN })).map(t => t.text)).toEqual([REWRITTEN])
-
-  await ui.press({ key: 'add' })
-  expect(await ui.find({ key: 'add' })).toBeUndefined()
-  await ui.press({ key: 'use' })
-  expect(w.box.text).toBe(`${REWRITTEN}\n\n(Debounce)`)
-  await ui.unmount()
-})
-
-test('Use without Add leaves the technique out', async ($, on) => {
-  const w = world(on, () => answered(REWRITTEN), () => technique('Debounce', 'waits until you stop typing before searching.'))
-  type(w, SEARCH)
-  const ui = await band($, 'terminal')
-
-  await ui.press({ key: 'rewrite' })
-  await ui.press({ key: 'use' })
-  expect(w.box.text).toBe(REWRITTEN)
-  await ui.unmount()
-})
-
-const SILENT: Record<string, () => unknown> = {
-  'there is none': () => technique(''),
-  'the draft names it already': () => technique('Debounce', 'waits', true),
-  'the rewrite names it already': () => technique('keystroke', 'waits'),
-  'the rewrite uses one of its two names': () => technique('Pulsación (keystroke)', 'waits'),
-  'the reply is not JSON': () => answered('Debounce, I think'),
-  'the call fails': () => ({ isAnswered: false, reason: 'api-error', status: 529, error: 'overloaded', usage: { input_tokens: 0, output_tokens: 0 } }),
-  'the call is refused': () => { throw new Error('blocked') },
-}
-for (const [why, hint] of Object.entries(SILENT)) {
-  test(`no technique is offered when ${why}, and the rewrite still shows`, async ($, on) => {
-    const w = world(on, () => answered(REWRITTEN), hint)
-    type(w, SEARCH)
-    const ui = await band($, 'terminal')
-
-    await ui.press({ key: 'rewrite' })
-    expect(await ui.find({ type: 'Text', text: REWRITTEN })).toBeDefined()
-    expect(await ui.find({ key: 'add' })).toBeUndefined()
-    await ui.unmount()
-  })
-}
-
 const ALOUD = `${REWRITTEN} (debounce)\n\nHmm, I added "(debounce)", which is not in the draft. Correcting that:\n\n${REWRITTEN}`
 
 test('a reply with Haiku\'s own comments is asked for again, and both count in the cost', async ($, on) => {
@@ -308,7 +246,7 @@ test('a reply with Haiku\'s own comments is asked for again, and both count in t
   expect(w.asked.length).toBe(2)
   expect(await ui.find({ type: 'Text', text: /Hmm/ })).toBeUndefined()
   expect(await ui.find({ type: 'Text', text: REWRITTEN })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /23 in \/ 12 out/ })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /20 in \/ 10 out/ })).toBeDefined()
   await ui.unmount()
 })
 
