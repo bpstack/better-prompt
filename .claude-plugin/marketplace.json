@@ -11,7 +11,7 @@
       "name": "better-prompt",
       "source": "./",
       "description": "Haiku rewrites the draft in the prompt box, keeping its intent; you read it above the prompt and choose whether to use it.",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "category": "productivity"
     }
   ]
